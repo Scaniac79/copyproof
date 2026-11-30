@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141c35">
+  <title>CopyProof · Verify a folder copy</title>
+  <style>
+    :root { font: 100%/1.55 system-ui, "Segoe UI", sans-serif; color-scheme: light; --navy: #141c35; --ink: #192440; --muted: #48536d; --panel: #fff; --line: #d4dbe8; --blue: #334ec5; --wash: #f0f3fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--wash); }
+    [hidden] { display: none !important; }
+    h1, h2, p { margin: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 3px solid #5473ff; outline-offset: 4px; }
+    .shell { width: min(100% - 2.5rem, 72rem); margin-inline: auto; }
+    .top { background: var(--navy); color: #f6f8ff; }
+    .mast { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding-block: 1.15rem; border-bottom: 1px solid #3e4863; }
+    .brand { display: flex; align-items: center; gap: .65rem; font-size: 1.15rem; font-weight: 750; letter-spacing: -.04em; }
+    .symbol { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: .5rem; color: var(--navy); background: #b2c2ff; }
+    .mast button { border: 1px solid #697594; background: transparent; color: #f6f8ff; }
+    .mast button:hover { background: #2c3756; }
+    .intro { padding: clamp(2rem, 6vw, 4.75rem) 0 clamp(2.2rem, 6vw, 4.4rem); }
+    h1 { font-size: clamp(2.65rem, 8vw, 5.4rem); line-height: .98; letter-spacing: -.075em; font-weight: 760; }
+    .intro p { margin-top: 1rem; max-width: 38rem; color: #d0d8f0; font-size: clamp(1rem, 2.5vw, 1.15rem); }
+    main { padding-block: 1.25rem 2rem; }
+    .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 4px 12px #1420430a; }
+    .scan { padding: clamp(1rem, 3vw, 1.4rem); }
+    h2 { font-size: 1.25rem; letter-spacing: -.035em; line-height: 1.25; }
+    .scan p { margin-top: .4rem; color: var(--muted); }
+    .scan .state { margin-top: .8rem; color: var(--ink); font-size: .875rem; overflow-wrap: anywhere; min-height: 1.5em; }
+    .actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .9rem; }
+    button { min-height: 2.75rem; padding: .4rem .75rem; font-size: .875rem; border-radius: .5rem; font-weight: 680; }
+    .primary { color: white; background: var(--blue); border: 1px solid var(--blue); }
+    .primary:hover:not(:disabled) { background: #263ea5; }
+    .quiet { color: var(--ink); background: white; border: 1px solid #aeb9d0; }
+    .quiet:hover:not(:disabled) { background: #edf0fa; }
+    .status { margin: .75rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+    .status.error { color: #9e311e; }
+    .progress-wrap { margin-top: .8rem; display: flex; align-items: center; gap: .6rem; }
+    progress { width: 100%; accent-color: var(--blue); }
+    .report { margin-top: 1.15rem; overflow: hidden; }
+    .report-head { padding: 1.2rem clamp(1rem, 3vw, 1.4rem); display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; }
+    .report-head p { margin-top: .3rem; color: var(--muted); }
+    .report-head .actions { margin-top: 0; }
+    .samples { color: #33499e; font-size: .875rem; margin-top: .4rem; }
+    .metrics { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #f7f9ff; padding: .55rem; gap: .35rem; }
+    .metric { text-align: left; min-width: 0; border: 1px solid transparent; padding: .5rem .65rem; background: transparent; color: var(--muted); overflow-wrap: anywhere; }
+    .metric:hover { background: #e9eefc; }
+    .metric[aria-pressed="true"] { background: #e5ebff; border-color: #7289df; color: #263b93; }
+    .metric strong { display: block; color: var(--ink); line-height: 1.2; font-size: clamp(1.2rem, 4vw, 1.75rem); font-variant-numeric: tabular-nums; }
+    .table-area { max-height: 29rem; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    th, td { text-align: left; padding: .65rem .85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th:first-child, td:first-child { padding-left: clamp(1rem, 3vw, 1.4rem); width: 8rem; }
+    th { position: sticky; top: 0; background: var(--panel); color: var(--muted); }
+    td:nth-child(2) { overflow-wrap: anywhere; }
+    td:last-child { color: var(--muted); min-width: 7rem; overflow-wrap: anywhere; }
+    tr:last-child td { border-bottom: 0; }
+    .chip { display: inline-block; border-radius: .35rem; padding: .12rem .4rem; font-weight: 680; color: #294679; background: #e9eefb; }
+    .chip.match { color: #146041; background: #dcf3e8; }
+    .chip.changed { color: #76440c; background: #ffedc7; }
+    .chip.missing { color: #8e2a28; background: #fce6e5; }
+    .chip.renamed { color: #573392; background: #efe4ff; }
+    .empty { padding: 1rem clamp(1rem, 3vw, 1.4rem); color: var(--muted); }
+    footer { padding: 0 0 2rem; color: var(--muted); font-size: .875rem; }
+    @media (max-width: 43rem) { .setup { grid-template-columns: 1fr; } }
+    @media (max-width: 29rem) {
+      .shell { width: min(100% - 1.1rem, 72rem); }
+      .metrics { gap: .1rem; padding: .35rem; }
+      .metric { padding-inline: .2rem; font-size: .75rem; }
+      th, td { padding-inline: .4rem; }
+      td:last-child { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="shell mast">
+      <div class="brand"><span class="symbol" aria-hidden="true">✓</span>CopyProof</div>
+      <button id="demo" type="button">Try a sample</button>
+    </div>
+    <div class="shell intro">
+      <h1>Check your folder copy.</h1>
+      <p>Take a fingerprint before you move or back up a folder. Check the destination for missing, changed, and renamed files.</p>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="setup">
+      <section class="scan panel" aria-labelledby="source-heading">
+        <h2 id="source-heading">Original folder</h2>
+        <p>Choose the source folder or open a previously saved fingerprint.</p>
+        <div class="actions">
+          <button id="source" type="button" class="primary">Choose source folder</button>
+          <button id="import" type="button" class="quiet">Open fingerprint</button>
+          <button id="export" type="button" class="quiet" disabled>Save fingerprint</button>
+        </div>
+        <p class="state" id="source-state">No fingerprint loaded.</p>
+      </section>
+      <section class="scan panel" aria-labelledby="target-heading">
+        <h2 id="target-heading">Copied folder</h2>
+        <p>Choose the destination to check it against the fingerprint.</p>
+        <div class="actions"><button id="target" type="button" class="primary" disabled>Choose destination folder</button></div>
+        <p class="state" id="target-state">Load a fingerprint to get started.</p>
+      </section>
+    </div>
+    <input id="source-files" type="file" webkitdirectory multiple hidden>
+    <input id="target-files" type="file" webkitdirectory multiple hidden>
+    <input id="manifest-file" type="file" accept=".json,application/json" hidden>
+    <p id="status" class="status" role="status" hidden></p>
+    <div class="progress-wrap" id="scan-controls" hidden><progress id="scan-progress" aria-label="Scan progress" max="1" value="0"></progress><button id="cancel" class="quiet" type="button">Cancel</button></div>
+    <section class="panel report" id="report" aria-labelledby="report-heading" hidden>
+      <div class="report-head">
+        <div><h2 id="report-heading">Verification results</h2><p id="verdict"></p><p class="samples" id="sample-note" hidden>Sample results · no folders were scanned.</p></div>
+        <div class="actions"><button id="all" type="button" class="quiet" aria-pressed="true">All files</button><button id="save-report" class="quiet" type="button">Save report</button></div>
+      </div>
+      <div class="metrics" id="metrics" role="group" aria-label="Filter by verification result"></div>
+      <div class="table-area" id="table-area"><table><thead><tr><th scope="col">Status</th><th scope="col">File path</th><th scope="col">Details</th></tr></thead><tbody id="results"></tbody></table></div>
+      <p id="no-results" class="empty" hidden>No files in this category.</p>
+      <div class="actions" style="padding: 0 1rem 1rem; margin-top: 0" id="more-wrap" hidden><button id="more" type="button" class="quiet">Show more files</button></div>
+    </section>
+  </main>
+  <footer class="shell">File contents stay on this device. A saved fingerprint includes file names, sizes, and hashes.</footer>
+  <script>
+    'use strict';
+
+    const format = 'copyproof-v1';
+    const chunkSize = 8 * 1024 * 1024;
+    const statuses = { match: 'Matched', changed: 'Changed', renamed: 'Renamed', missing: 'Missing', extra: 'Extra' };
+    const reportOrder = ['changed', 'missing', 'renamed', 'extra', 'match'];
+
+    function throwIfCancelled(signal) {
+      if (signal?.aborted) throw new DOMException('Scan cancelled', 'AbortError');
+    }
+
+    async function fingerprint(file, signal) {
+      if (!globalThis.crypto?.subtle) throw new Error('File hashing is unavailable here. Open CopyProof in a current desktop browser.');
+      const hash = bytes => crypto.subtle.digest('SHA-256', bytes);
+      let digest;
+      if (file.size <= chunkSize) {
+        digest = await hash(await file.arrayBuffer());
+      } else {
+        const pieces = new Uint8Array(Math.ceil(file.size / chunkSize) * 32);
+        let index = 0;
+        for (let offset = 0; offset < file.size; offset += chunkSize) {
+          throwIfCancelled(signal);
+          const chunk = await file.slice(offset, offset + chunkSize).arrayBuffer();
+          pieces.set(new Uint8Array(await hash(chunk)), index);
+          index += 32;
+        }
+        digest = await hash(pieces);
+      }
+      throwIfCancelled(signal);
+      return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function validPath(path) {
+      return typeof path === 'string' && path.split('/').every(part => part && part !== '.' && part !== '..');
+    }
+
+    function validateManifest(value) {
+      if (!value || value.format !== format || typeof value.root !== 'string' || !value.root.trim() || !Array.isArray(value.files) || value.files.length === 0) {
+        throw new Error('This is not a CopyProof fingerprint. Open a JSON fingerprint saved by CopyProof.');
+      }
+      const seen = new Set();
+      for (const file of value.files) {
+        if (!file || !validPath(file.path) || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.hash !== 'string' || !/^[a-f0-9]{64}$/.test(file.hash) || seen.has(file.path)) {
+          throw new Error('The fingerprint contains an invalid or duplicate file entry.');
+        }
+        seen.add(file.path);
+      }
+      return { format, root: value.root, files: value.files.map(({ path, size, hash }) => ({ path, size, hash })) };
+    }
+
+    async function scanFiles(files, signal, onProgress) {
+      const first = files[0]?.webkitRelativePath;
+      if (!first?.includes('/')) throw new Error('Choose a folder that contains at least one file.');
+      const root = first.slice(0, first.indexOf('/'));
+      const entries = [];
+      const seen = new Set();
+      for (const [index, file] of files.entries()) {
+        throwIfCancelled(signal);
+        const path = file.webkitRelativePath.slice(root.length + 1);
+        if (!file.webkitRelativePath.startsWith(root + '/') || !validPath(path) || seen.has(path)) throw new Error('The folder contains an invalid or duplicate file path.');
+        seen.add(path);
+        onProgress(index, files.length, path);
+        let hash;
+        try {
+          hash = await fingerprint(file, signal);
+        } catch (error) {
+          if (error.name === 'AbortError') throw error;
+          throw new Error('Could not fingerprint ' + path + '. ' + error.message);
+        }
+        entries.push({ path, size: file.size, hash });
+      }
+      return { format, root, files: entries };
+    }
+
+    function groupByContent(files) {
+      const groups = new Map();
+      for (const file of files) {
+        const key = file.size + ':' + file.hash;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(file);
+      }
+      return groups;
+    }
+
+    function compareFolders(source, target) {
+      const actual = new Map(target.files.map(file => [file.path, file]));
+      const rows = [];
+      const missing = [];
+      for (const file of source.files) {
+        const copy = actual.get(file.path);
+        if (!copy) {
+          missing.push(file);
+          continue;
+        }
+        actual.delete(file.path);
+        const matches = file.size === copy.size && file.hash === copy.hash;
+        rows.push({ status: matches ? 'match' : 'changed', path: file.path, sourceBytes: file.size, targetBytes: copy.size });
+      }
+
+      const missingGroups = groupByContent(missing);
+      const extraGroups = groupByContent(actual.values());
+      const renamedDestinations = new Set();
+      for (const [key, files] of missingGroups) {
+        const candidates = extraGroups.get(key);
+        if (files.length === 1 && candidates?.length === 1) {
+          const [file] = files;
+          const [copy] = candidates;
+          renamedDestinations.add(copy.path);
+          rows.push({ status: 'renamed', path: file.path, targetPath: copy.path, sourceBytes: file.size, targetBytes: copy.size });
+        } else {
+          for (const file of files) rows.push({ status: 'missing', path: file.path, sourceBytes: file.size });
+        }
+      }
+      for (const copy of actual.values()) {
+        if (!renamedDestinations.has(copy.path)) rows.push({ status: 'extra', path: copy.path, targetBytes: copy.size });
+      }
+      return rows.sort((first, second) => reportOrder.indexOf(first.status) - reportOrder.indexOf(second.status) || first.path.localeCompare(second.path));
+    }
+
+    const $ = id => document.getElementById(id);
+    let source = null;
+    let target = null;
+    let scan = null;
+    let sample = false;
+    let previousComparison = null;
+    let rows = [];
+    let filter = 'all';
+    const pageSize = 100;
+    let limit = pageSize;
+
+    function node(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text !== undefined) element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    function status(message, error = false) {
+      $('status').hidden = !message;
+      $('status').textContent = message;
+      $('status').className = error ? 'status error' : 'status';
+    }
+
+    function refreshControls() {
+      for (const id of ['source', 'import', 'demo']) $(id).disabled = Boolean(scan);
+      $('target').disabled = Boolean(scan) || !source || sample;
+      $('export').disabled = Boolean(scan) || !source || sample;
+      $('demo').textContent = sample ? 'Close sample' : 'Try a sample';
+      $('scan-controls').hidden = !scan;
+      $('cancel').disabled = Boolean(scan?.signal.aborted);
+      $('source-state').textContent = source ? source.root + ' · ' + source.files.length.toLocaleString() + ' files' : 'No fingerprint loaded.';
+      $('target-state').textContent = target ? target.root + ' · ' + target.files.length.toLocaleString() + ' files' : source ? 'Ready to compare.' : 'Load a fingerprint to get started.';
+    }
+
+    function detail(row) {
+      if (row.status === 'renamed') return row.targetPath;
+      if (row.status === 'changed') {
+        return row.sourceBytes === row.targetBytes ? 'Same size, different content' : row.sourceBytes.toLocaleString() + ' to ' + row.targetBytes.toLocaleString() + ' bytes';
+      }
+      return (row.sourceBytes ?? row.targetBytes).toLocaleString() + ' bytes';
+    }
+
+    function renderRows() {
+      const filtered = filter === 'all' ? rows : rows.filter(row => row.status === filter);
+      $('table-area').hidden = filtered.length === 0;
+      $('no-results').hidden = filtered.length > 0;
+      $('more-wrap').hidden = filtered.length <= limit;
+      $('results').replaceChildren(...filtered.slice(0, limit).map(row => {
+        const tr = node('tr');
+        const tag = node('td');
+        tag.append(node('span', statuses[row.status], 'chip ' + row.status));
+        tr.append(tag, node('td', row.path), node('td', detail(row)));
+        return tr;
+      }));
+    }
+
+    function setFilter(value) {
+      filter = value;
+      limit = pageSize;
+      $('all').setAttribute('aria-pressed', value === 'all');
+      for (const button of $('metrics').children) button.setAttribute('aria-pressed', value === button.dataset.status);
+      renderRows();
+    }
+
+    function renderReport() {
+      $('report').hidden = !target;
+      $('sample-note').hidden = !sample;
+      if (!target) {
+        rows = [];
+        return;
+      }
+      rows = compareFolders(source, target);
+      const counts = Object.fromEntries(Object.keys(statuses).map(key => [key, 0]));
+      for (const row of rows) counts[row.status]++;
+      const differences = rows.length - counts.match;
+      $('verdict').textContent = differences === 0 ? 'Every file matches its original path and contents.' : differences.toLocaleString() + (differences === 1 ? ' file difference found.' : ' file differences found.');
+      $('metrics').replaceChildren(...Object.entries(statuses).map(([key, label]) => {
+        const button = node('button', undefined, 'metric');
+        button.type = 'button';
+        button.dataset.status = key;
+        button.append(node('strong', counts[key].toLocaleString()), node('span', label));
+        button.addEventListener('click', () => setFilter(key === filter ? 'all' : key));
+        return button;
+      }));
+      setFilter('all');
+    }
+
+    function useSource(manifest) {
+      source = manifest;
+      target = null;
+      sample = false;
+      previousComparison = null;
+      renderReport();
+    }
+
+    async function runScan(files, destination) {
+      if (scan || !files.length) return;
+      scan = new AbortController();
+      const progress = $('scan-progress');
+      progress.max = files.length;
+      progress.value = 0;
+      refreshControls();
+      try {
+        const manifest = await scanFiles(files, scan.signal, (count, total, path) => {
+          progress.value = count;
+          status('Checking file ' + (count + 1).toLocaleString() + ' of ' + total.toLocaleString() + ' · ' + path);
+        });
+        if (destination) {
+          target = manifest;
+          renderReport();
+        } else {
+          useSource(manifest);
+        }
+        status(destination ? 'Destination scan complete.' : 'Fingerprint ready. Save it or verify a destination now.');
+      } catch (error) {
+        status(error.name === 'AbortError' ? 'Scan cancelled.' : error.message, error.name !== 'AbortError');
+      } finally {
+        scan = null;
+        refreshControls();
+      }
+    }
+
+    function download(value, filename) {
+      const blob = new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = node('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showSample() {
+      if (sample) {
+        ({ source, target } = previousComparison);
+        previousComparison = null;
+        sample = false;
+        refreshControls();
+        renderReport();
+        return;
+      }
+      previousComparison = { source, target };
+      const fake = (path, size, digest) => ({ path, size, hash: digest.repeat(64) });
+      source = { format, root: 'Field recordings', files: [fake('README.txt', 410, '0'), fake('audio/city.wav', 4027192, '1'), fake('audio/rain.wav', 1879265, '2'), fake('notes/log.txt', 722, '3'), fake('notes/routes.txt', 460, '4'), fake('cover.jpg', 9563, '5')] };
+      target = { format, root: 'Field recordings backup', files: [fake('README.txt', 410, '0'), fake('audio/city.wav', 4027192, '1'), fake('audio/rain-01.wav', 1879265, '2'), fake('notes/log.txt', 700, '6'), fake('cover.jpg', 9563, '5'), fake('notes/draft.txt', 331, '7')] };
+      sample = true;
+      status('');
+      refreshControls();
+      renderReport();
+      $('report').scrollIntoView({ block: 'nearest' });
+    }
+
+    for (const which of ['source', 'target']) {
+      const input = $(which + '-files');
+      $(which).addEventListener('click', () => input.click());
+      input.addEventListener('change', () => {
+        const files = Array.from(input.files);
+        input.value = '';
+        void runScan(files, which === 'target');
+      });
+    }
+
+    $('import').addEventListener('click', () => $('manifest-file').click());
+    $('manifest-file').addEventListener('change', async () => {
+      const file = $('manifest-file').files[0];
+      $('manifest-file').value = '';
+      if (!file || scan) return;
+      scan = new AbortController();
+      $('scan-progress').max = 1;
+      $('scan-progress').value = 0;
+      refreshControls();
+      try {
+        status('Opening fingerprint…');
+        const raw = await file.text();
+        throwIfCancelled(scan.signal);
+        let data;
+        try { data = JSON.parse(raw); } catch { throw new Error('The selected file is not valid JSON.'); }
+        useSource(validateManifest(data));
+        status('Fingerprint loaded. Choose the destination folder to check it.');
+      } catch (error) {
+        status(error.name === 'AbortError' ? 'Open cancelled.' : error.message, error.name !== 'AbortError');
+      } finally {
+        scan = null;
+        refreshControls();
+      }
+    });
+
+    $('export').addEventListener('click', () => download(source, 'copyproof-fingerprint.json'));
+    $('save-report').addEventListener('click', () => download({ sample, source: source.root, target: target.root, files: rows }, 'copyproof-report.json'));
+    $('demo').addEventListener('click', showSample);
+    $('cancel').addEventListener('click', () => { scan?.abort(); refreshControls(); });
+    $('all').addEventListener('click', () => setFilter('all'));
+    $('more').addEventListener('click', () => { limit += pageSize; renderRows(); if ($('more-wrap').hidden) $('all').focus(); });
+    refreshControls();
+  </script>
+</body>
+</html>
